@@ -387,8 +387,31 @@ function streamEvents() {
   };
 }
 
+function researchBrief(question) {
+  // The planner decides web_search-vs-researcher and how many search angles
+  // to try FROM THE GOAL TEXT — nothing else steers it. Left as a bare
+  // question, one generic web_search call (snippets only, never a fetched
+  // page) reliably satisfies "answer this," so a request needing specifics
+  // a snippet can't hold (pricing, venue, format, a real local provider's
+  // name) comes back thin, and the harness's own honesty guard then
+  // correctly refuses to pad that thin evidence — which reads as a bad
+  // answer even though the refusal itself is working as designed. This is
+  // a prompt-shaping fix scoped to this product, not a change to any
+  // shared S17Code capability or its prompts.
+  return `${question}
+
+Research this thoroughly before answering:
+- If one search doesn't clearly answer it, run more than one query with different phrasing (provider/brand-style terms, review-site style terms, specific-location terms) rather than settling for the first attempt.
+- Prefer the researcher capability, which reads full page content, over a bare web_search snippet whenever the question needs specifics a one-line snippet won't contain (pricing, format, duration, location, who actually offers it).
+- If the evidence supports specific real providers or options, name them and give the concrete details you actually found, with the source next to each claim — not a generic list of unrelated national/global results because the specific ones didn't turn up on the first try.
+- Structure the answer with a short lead sentence, then markdown headers and bullet points per option.
+- Only say the evidence doesn't support a specific answer after actually trying more than one search angle — not after a single generic query.
+- If the request is broad, end with one or two short clarifying questions that would let you narrow it further.`;
+}
+
 async function ask() {
-  const prompt = $("q").value.trim();
+  const question = $("q").value.trim();
+  const prompt = question ? researchBrief(question) : "";
   if (!prompt) return;
   if (es) { es.close(); es = null; }
   results = {}; stepEls = {}; lastSeq = 0; runId = null; plannerFailure = null;

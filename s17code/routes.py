@@ -1,10 +1,13 @@
 """Local agent-runtime endpoints."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
+import logging
 import os
+import uuid
 from datetime import UTC, datetime
 from typing import Any
 
@@ -15,6 +18,7 @@ from s17code.auth import require_completion, require_control
 from s17code.core.memory import MemoryKind, MemoryScope, Principal
 from s17code.telemetry import export_run
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/agent", tags=["live agent"])
 
 
@@ -197,6 +201,44 @@ async def run(body: RunBody, request: Request):
         raise HTTPException(422, str(error)) from error
     except RuntimeError as error:
         raise HTTPException(503, str(error)) from error
+
+
+@router.post("/runs/async", dependencies=[Depends(require_control)])
+async def run_async(body: RunBody, request: Request):
+    """Start a run and return its id immediately, before the graph finishes.
+
+    ``POST /runs`` awaits the whole graph and returns one final result — correct
+    for a script, useless for a frontend that wants to show nodes appearing
+    while the run is still happening. This route does the same authorised
+    launch, but as a background task, so a caller can hold the returned
+    ``run_id`` and watch ``GET /runs/{id}/events`` while the graph is actually
+    running rather than after it already finished.
+
+    The run is registered (``graph.start``) synchronously inside
+    ``AgentRuntime.run`` before its first ``await``; yielding once here lets
+    that registration complete before the response is sent, so the id this
+    route returns is already valid against ``/events`` and ``/snapshot``.
+    """
+    runtime = request.app.state.runtime
+    run_id = f"run-{uuid.uuid4().hex[:12]}"
+
+    async def _execute() -> None:
+        try:
+            await runtime.run(prompt=body.prompt, scope=body.scope(), run_id=run_id,
+                              llm=lambda prompt, system: gateway_text_llm(request.app, prompt, system),
+                              source_uri="api://agent/runs/async", source_author=body.user_id or "api-user",
+                              respond_as=body.respond_as, budget=body.budget, principal=body.principal,
+                              allowed_side_effects=set(body.allowed_side_effects),
+                              transport=request.app.state.gateway)
+        except Exception:
+            log.exception("background run %s failed", run_id)
+        finally:
+            request.app.state.background_runs.pop(run_id, None)
+
+    task = asyncio.create_task(_execute())
+    request.app.state.background_runs[run_id] = task
+    await asyncio.sleep(0)  # let graph.start() register run_id before we answer
+    return {"run_id": run_id, "status": "started"}
 
 
 @router.post("/channel-messages")

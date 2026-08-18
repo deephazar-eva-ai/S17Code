@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S17 Answers</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Palatino:wght@400;700&display=swap">
+<style>
+  :root{
+    --bg:#F7F8FA;--surface:#FFF;--surface-alt:#FAFAFA;--ink:#111;--ink-body:#1A1A1A;--ink-muted:#5B5F66;
+    --rule:#E8E8E8;--rule-strong:#D0D0D0;--accent:#2563EB;--accent-soft:rgba(37,99,235,.08);--accent-ink:#1D4ED8;
+    --green:#16A34A;--green-soft:rgba(22,163,74,.12);--green-ink:#15803D;
+    --amber:#D97706;--amber-soft:rgba(217,119,6,.14);--amber-ink:#B45309;
+    --red:#DC2626;--red-soft:rgba(220,38,38,.10);--red-ink:#B91C1C;
+    --font-sans:'Inter',system-ui,sans-serif;--font-serif:'Palatino Linotype',Palatino,Georgia,serif;
+    --font-mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink-body);font-family:var(--font-sans);font-size:15px;line-height:1.5}
+  .wrap{max-width:980px;margin:0 auto;padding:26px 20px 70px}
+
+  header{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px}
+  .brand{flex:1}
+  .eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted);font-weight:600}
+  h1{font-family:var(--font-serif);font-size:25px;margin:2px 0 0;color:var(--ink);font-weight:700}
+  .sub{font-family:var(--font-serif);font-style:italic;color:var(--ink-muted);margin:3px 0 0;font-size:14px}
+  .gear{border:1px solid var(--rule-strong);background:var(--surface);border-radius:10px;padding:8px 12px;font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--ink-muted);cursor:pointer;white-space:nowrap}
+  .gear:hover{border-color:var(--accent);color:var(--accent)}
+
+  .settings{display:none;background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:13px}
+  .settings.on{display:block}
+  .settings label{display:block;font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-muted);font-weight:600;margin-bottom:6px}
+  .settings input{width:100%;padding:9px 11px;border:1px solid var(--rule-strong);border-radius:8px;font-family:var(--font-mono);font-size:13px}
+  .settings .hint{color:var(--ink-muted);font-size:12px;margin-top:7px;line-height:1.5}
+
+  .askbar{display:flex;gap:8px;margin-bottom:10px}
+  .askbar input{flex:1;padding:14px 16px;border:1px solid var(--rule-strong);border-radius:12px;font-size:16px;font-family:var(--font-sans)}
+  .askbar input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .askbar button{padding:0 22px;border:none;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;font-size:14px;cursor:pointer}
+  .askbar button:disabled{background:var(--rule-strong);cursor:default}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:20px}
+  .chip{border:1px solid var(--rule-strong);background:var(--surface);border-radius:999px;padding:6px 13px;font-size:12.5px;color:var(--ink-muted);cursor:pointer;font-family:var(--font-sans)}
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+  .chip.warn{border-color:rgba(217,119,6,.4);color:var(--amber-ink)}
+  .chip.warn:hover{border-color:var(--amber)}
+
+  .status{font-family:var(--font-mono);font-size:12.5px;color:var(--ink-muted);min-height:20px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--rule-strong);flex:none}
+  .dot.live{background:var(--accent);animation:beat 1.4s ease-in-out infinite}
+  .dot.good{background:var(--green)}.dot.bad{background:var(--red)}
+  @keyframes beat{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+  @media (prefers-reduced-motion: reduce){.dot.live{animation:none}}
+
+  .cols{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start}
+  @media (max-width:760px){.cols{grid-template-columns:1fr}}
+
+  .panel{background:var(--surface);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+  .panel>h2{font-family:var(--font-mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;margin:0;padding:11px 14px;border-bottom:1px solid var(--rule);color:var(--ink-muted);font-weight:700;background:var(--surface-alt)}
+  .panel .body{padding:12px 14px}
+
+  /* --- reasoning timeline --- */
+  .steps{display:flex;flex-direction:column;gap:2px}
+  .step{display:flex;gap:10px;padding:9px 2px;border-bottom:1px solid var(--rule)}
+  .step:last-child{border-bottom:none}
+  .stepdot{width:9px;height:9px;border-radius:50%;background:var(--rule-strong);flex:none;margin-top:5px}
+  .step.running .stepdot{background:var(--accent);animation:beat 1.4s ease-in-out infinite}
+  .step.ok .stepdot{background:var(--green)}
+  .step.warn .stepdot{background:var(--amber)}
+  .step.fail .stepdot{background:var(--red)}
+  .steplabel{font-weight:600;font-size:13px;color:var(--ink)}
+  .stepdetail{font-size:12px;color:var(--ink-muted);margin-top:2px;line-height:1.45}
+  .step.fail .stepdetail{color:var(--red-ink)}
+  .step.warn .stepdetail{color:var(--amber-ink)}
+  .empty{color:var(--ink-muted);font-style:italic;text-align:center;padding:26px 10px;font-size:13.5px}
+
+  /* --- answer --- */
+  .answer-text{font-size:15.5px;line-height:1.7;color:var(--ink-body);white-space:pre-wrap}
+  .answer-text .md-h{font-weight:700;color:var(--ink);margin:12px 0 4px;font-size:16px}
+  .answer-text .md-p{margin:8px 0}
+  .answer-text .md-ul{margin:6px 0 6px 4px;padding-left:18px}
+  .answer-text .md-ul li{margin:4px 0}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;margin-bottom:12px}
+  .badge.good{background:var(--green-soft);color:var(--green-ink)}
+  .badge.bad{background:var(--red-soft);color:var(--red-ink)}
+  .badge.warn{background:var(--amber-soft);color:var(--amber-ink)}
+
+  .sources{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}
+  .sources h3{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-muted);margin:0 0 9px}
+  .source{display:flex;gap:9px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:13px}
+  .source:last-child{border-bottom:none}
+  .source .n{font-family:var(--font-mono);color:var(--ink-muted);flex:none;font-size:12px;padding-top:1px}
+  .source a{color:var(--accent-ink);text-decoration:none;font-weight:600;word-break:break-word}
+  .source a:hover{text-decoration:underline}
+  .source .host{color:var(--ink-muted);font-size:11.5px;font-family:var(--font-mono);margin-top:1px}
+
+  .snapbtn{margin-top:16px;border:1px dashed var(--rule-strong);background:none;color:var(--ink-muted);font-family:var(--font-mono);font-size:11.5px;padding:8px 12px;border-radius:9px;cursor:pointer;width:100%;text-align:left}
+  .snapbtn:hover{border-color:var(--accent);color:var(--accent)}
+  pre.snapshot{background:var(--ink);color:#D6E4FF;font-family:var(--font-mono);font-size:11px;padding:14px;border-radius:10px;overflow:auto;max-height:340px;margin-top:10px}
+
+  footer{margin-top:18px;font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);text-align:center}
+  footer a{color:var(--ink-muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="eyebrow">S17Code · answer engine</div>
+      <h1>Answers</h1>
+      <p class="sub">Watch it search, watch it read, watch it refuse to guess when the evidence isn't there.</p>
+    </div>
+    <button class="gear" id="gearBtn">token ⚙</button>
+  </header>
+
+  <div class="settings" id="settings">
+    <label for="tokenInput">S17_CONTROL_TOKEN (Bearer, kept only in this browser)</label>
+    <input id="tokenInput" type="password" placeholder="paste the control-plane token from your .env" autocomplete="off">
+    <div class="hint">Every write path on this harness fails closed without it — <code>POST /v1/agent/runs/async</code>
+    refuses to start a run without a valid token. Reading a run back (events, snapshot) needs none. The token is
+    stored in this browser's <code>localStorage</code> only; it is never written into this page's source.</div>
+  </div>
+
+  <div class="askbar">
+    <input id="q" placeholder="Ask something…" value="Compare Rust and Go's concurrency models. Which is the safer default for a service handling many concurrent connections?">
+    <button id="ask">Ask</button>
+  </div>
+  <div class="chips">
+    <span class="chip" data-q="What changed in the most recent stable Python release, and does it affect asyncio code?">try: latest Python release</span>
+    <span class="chip" data-q="Compare the safety guarantees of Rust's borrow checker to Go's garbage collector for a network service.">try: Rust vs Go</span>
+    <span class="chip warn" data-q="Summarize the plot and cast of the 2031 film Xylophage Requiem directed by Nadia Vorrenkamp, citing at least two reviews.">⚠ try a query about something that doesn't exist</span>
+  </div>
+
+  <div class="status" id="status"><span class="dot" id="statusDot"></span><span id="statusText">Ask a question to start a live run.</span></div>
+
+  <div class="cols">
+    <div class="panel">
+      <h2>Reasoning · live graph</h2>
+      <div class="body"><div class="steps" id="steps"><div class="empty">Nodes will appear here as the planner adds them — this panel is the graph, not a progress bar.</div></div></div>
+    </div>
+    <div class="panel">
+      <h2>Answer</h2>
+      <div class="body" id="answerBody"><div class="empty">Nothing yet. The answer only renders once <code>answer_with_evidence</code> actually succeeds.</div></div>
+    </div>
+  </div>
+
+  <button class="snapbtn" id="snapBtn" style="display:none">▸ view raw graph snapshot (GET /v1/runs/&#123;id&#125;/snapshot)</button>
+  <pre class="snapshot" id="snapOut" style="display:none"></pre>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const TOKEN_KEY = "s17_control_token";
+$("tokenInput").value = localStorage.getItem(TOKEN_KEY) || "";
+$("gearBtn").onclick = () => $("settings").classList.toggle("on");
+$("tokenInput").addEventListener("input", e => localStorage.setItem(TOKEN_KEY, e.target.value.trim()));
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => { $("q").value = c.dataset.q; ask(); });
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
+$("ask").onclick = ask;
+
+let es = null;          // current EventSource
+let runId = null;
+let results = {};       // node_id -> result payload, folded from STEP_FINISHED deltas
+let stepEls = {};       // node_id -> DOM row
+let lastSeq = 0;
+let plannerFailure = null; // set when a graph_patched event reports the planner itself failed
+
+function setStatus(text, cls) {
+  $("statusText").textContent = text;
+  $("statusDot").className = "dot" + (cls ? " " + cls : "");
+}
+
+function humanize(nodeId) {
+  return String(nodeId || "step").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+// ---- safe markdown: DOM only, never innerHTML, so cited/quoted text can never inject markup ----
+function mdInline(line, parent) {
+  const re = /(\*\*([^*]+)\*\*|\*([^*]+)\*|_([^_]+)_)/g;
+  let last = 0, m;
+  while ((m = re.exec(line))) {
+    if (m.index > last) parent.append(document.createTextNode(line.slice(last, m.index)));
+    if (m[2] != null) { const s = document.createElement("strong"); s.textContent = m[2]; parent.append(s); }
+    else { const e = document.createElement("em"); e.textContent = (m[3] != null ? m[3] : m[4]); parent.append(e); }
+    last = re.lastIndex;
+  }
+  if (last < line.length) parent.append(document.createTextNode(line.slice(last)));
+}
+function md(text) {
+  const frag = document.createDocumentFragment();
+  let ul = null;
+  for (const raw of String(text == null ? "" : text).split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) { ul = null; continue; }
+    const h = line.match(/^(#{1,4})\s+(.*)/), b = line.match(/^[*\-]\s+(.*)/);
+    if (h) { ul = null; const d = document.createElement("div"); d.className = "md-h"; mdInline(h[2], d); frag.append(d); }
+    else if (b) { if (!ul) { ul = document.createElement("ul"); ul.className = "md-ul"; frag.append(ul); } const li = document.createElement("li"); mdInline(b[1], li); ul.append(li); }
+    else { ul = null; const p = document.createElement("div"); p.className = "md-p"; mdInline(line, p); frag.append(p); }
+  }
+  return frag;
+}
+
+function summarize(result) {
+  if (!result || typeof result !== "object") return { text: "done", cls: "ok" };
+  if (result.insufficient === true) return { text: "no supporting evidence — " + (result.reason || "refused to guess"), cls: "warn" };
+  if (Array.isArray(result.hits)) return { text: result.hits.length + " result" + (result.hits.length === 1 ? "" : "s") + " found", cls: "ok" };
+  if (Array.isArray(result.pages)) return { text: result.pages.filter(p => p.text).length + " page(s) read", cls: "ok" };
+  if (typeof result.answer === "string" && result.answer) return { text: "answer drafted from " + (result.evidence_count ?? "?") + " evidence item(s)", cls: "ok" };
+  if (typeof result.text === "string" && result.text) return { text: "synthesized", cls: "ok" };
+  return { text: "done", cls: "ok" };
+}
+
+function stepRow(nodeId) {
+  if (stepEls[nodeId]) return stepEls[nodeId];
+  const empty = document.querySelector("#steps .empty");
+  if (empty) empty.remove();
+  const row = document.createElement("div");
+  row.className = "step running";
+  row.innerHTML = '<div class="stepdot"></div><div><div class="steplabel"></div><div class="stepdetail">running…</div></div>';
+  row.querySelector(".steplabel").textContent = humanize(nodeId);
+  $("steps").append(row);
+  stepEls[nodeId] = row;
+  return row;
+}
+
+function collectSources() {
+  const seen = new Map();
+  for (const nodeId in results) {
+    const r = results[nodeId] || {};
+    for (const hit of (r.hits || [])) {
+      if (hit && hit.url && !seen.has(hit.url)) seen.set(hit.url, hit.title || hit.url);
+    }
+    for (const page of (r.pages || [])) {
+      if (page && page.url && !seen.has(page.url)) seen.set(page.url, page.url);
+    }
+  }
+  return [...seen.entries()];
+}
+
+function looksLikeRefusal(text) {
+  // The harness's real honesty guarantee shows up here more often than in an
+  // `insufficient` flag: search can return loosely-related hits even when
+  // none of them actually answer the question, and answer_with_evidence
+  // still declines to conflate them. This is a heuristic over prose, not a
+  // structured signal — good enough to change a badge, not to gate logic on.
+  return /^\s*(there is no|no (documented|available|direct) (information|evidence)|i (could not|couldn't|cannot|can't) find|the (provided )?evidence (does not|doesn't) support)/i
+    .test(String(text || "").slice(0, 160));
+}
+
+function findAnswer() {
+  for (const nodeId in results) {
+    const r = results[nodeId];
+    if (r && typeof r.answer === "string" && r.answer.trim()) return r;
+  }
+  return null;
+}
+
+function renderAnswer() {
+  const body = $("answerBody");
+  body.innerHTML = "";
+  const answer = findAnswer();
+  const sources = collectSources();
+  if (answer) {
+    const refusal = looksLikeRefusal(answer.answer);
+    const badge = document.createElement("div");
+    badge.className = "badge " + (refusal ? "warn" : "good");
+    badge.textContent = refusal
+      ? "⚠ found " + sources.length + " source" + (sources.length === 1 ? "" : "s") + ", none of it supports this — said so"
+      : "✓ grounded in " + sources.length + " source" + (sources.length === 1 ? "" : "s");
+    const text = document.createElement("div");
+    text.className = "answer-text";
+    text.append(md(answer.answer));
+    body.append(badge, text);
+  } else {
+    const failedInsufficient = Object.values(results).find(r => r && r.insufficient === true);
+    const badge = document.createElement("div");
+    if (failedInsufficient) {
+      badge.className = "badge warn";
+      badge.textContent = "⚠ insufficient evidence";
+      const text = document.createElement("div");
+      text.className = "answer-text";
+      text.textContent = "The agent found no evidence that actually supports this question, so it refused to " +
+        "synthesize an answer rather than guess. That refusal is coming straight from the harness — " +
+        (failedInsufficient.reason || "no readable source supported the request") + ".";
+      body.append(badge, text);
+    } else {
+      badge.className = "badge bad";
+      badge.textContent = "✗ no answer produced";
+      const text = document.createElement("div");
+      text.className = "answer-text";
+      text.textContent = plannerFailure
+        ? "The planner itself failed before any step could run, so nothing in the reasoning panel is a task " +
+          "failure to inspect — this is the harness's own error, not a graph node's: " + plannerFailure
+        : "This run finished without a successful answer_with_evidence node. Check the reasoning " +
+          "panel on the left for the step that failed, or open the raw snapshot below.";
+      body.append(badge, text);
+    }
+  }
+  if (sources.length) {
+    const wrap = document.createElement("div");
+    wrap.className = "sources";
+    const h = document.createElement("h3");
+    h.textContent = "sources";
+    wrap.append(h);
+    sources.forEach(([url, title], i) => {
+      const row = document.createElement("div");
+      row.className = "source";
+      const n = document.createElement("div"); n.className = "n"; n.textContent = "[" + (i + 1) + "]";
+      const col = document.createElement("div");
+      const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = title;
+      const host = document.createElement("div"); host.className = "host";
+      try { host.textContent = new URL(url).hostname; } catch (e) { host.textContent = url; }
+      col.append(a, host);
+      row.append(n, col);
+      wrap.append(row);
+    });
+    body.append(wrap);
+  }
+}
+
+function onAguiEvent(ev) {
+  lastSeq = ev.seq ?? lastSeq;
+  if (ev.type === "RUN_STARTED") { setStatus("run " + runId + " started — planning first frontier…", "live"); return; }
+  if (ev.type === "STEP_STARTED") {
+    const row = stepRow(ev.stepName);
+    row.className = "step running";
+    row.querySelector(".stepdetail").textContent = "running…";
+    setStatus(humanize(ev.stepName) + " is running…", "live");
+    return;
+  }
+  if (ev.type === "STEP_FINISHED") {
+    const row = stepRow(ev.stepName);
+    if (ev.error) {
+      row.className = "step fail";
+      row.querySelector(".stepdetail").textContent = "failed — " + ev.error;
+      setStatus(humanize(ev.stepName) + " failed", "bad");
+      return;
+    }
+    const value = (ev.delta && ev.delta.value) || {};
+    results[ev.stepName] = value;
+    const s = summarize(value);
+    row.className = "step " + (s.cls === "warn" ? "warn" : "ok");
+    row.querySelector(".stepdetail").textContent = s.text;
+    setStatus(humanize(ev.stepName) + " finished — " + s.text, "live");
+    renderAnswer();
+    return;
+  }
+  if (ev.type === "STATE_DELTA" && ev.delta && ev.delta.op === "graph_patched") {
+    const reason = ev.delta.reason || "";
+    if (/\bfailed\b/i.test(reason)) {
+      plannerFailure = reason;
+      setStatus("planner call failed", "bad");
+    } else {
+      setStatus("planner expanded the graph" + (reason ? " — " + reason : "") + "…", "live");
+    }
+    return;
+  }
+  if (ev.type === "RUN_FINISHED") {
+    setStatus("run finished", findAnswer() ? "good" : "bad");
+    renderAnswer();
+    $("snapBtn").style.display = "block";
+    if (es) { es.close(); es = null; }
+    return;
+  }
+  if (ev.type === "RUN_ERROR") {
+    setStatus("run error — " + (ev.error || "unknown"), "bad");
+    return;
+  }
+}
+
+function streamEvents() {
+  es = new EventSource("/v1/runs/" + encodeURIComponent(runId) + "/events?after=" + lastSeq);
+  es.onmessage = e => {
+    let parsed;
+    try { parsed = JSON.parse(e.data); } catch (err) { return; }
+    onAguiEvent(parsed);
+  };
+  es.onerror = () => {
+    if (es) es.close();
+    if (!$("snapBtn").style.display || $("snapBtn").style.display === "none") {
+      setStatus("connection dropped — reconnecting…", "bad");
+      setTimeout(() => { if (runId) streamEvents(); }, 1200);
+    }
+  };
+}
+
+async function ask() {
+  const prompt = $("q").value.trim();
+  if (!prompt) return;
+  if (es) { es.close(); es = null; }
+  results = {}; stepEls = {}; lastSeq = 0; runId = null; plannerFailure = null;
+  $("steps").innerHTML = '<div class="empty">waiting on the planner’s first frontier…</div>';
+  $("answerBody").innerHTML = '<div class="empty">Nothing yet.</div>';
+  $("snapBtn").style.display = "none";
+  $("snapOut").style.display = "none";
+  $("ask").disabled = true;
+  setStatus("starting a run…", "live");
+
+  const token = (localStorage.getItem(TOKEN_KEY) || "").trim();
+  const headers = { "content-type": "application/json" };
+  if (token) headers["authorization"] = "Bearer " + token;
+
+  let res;
+  try {
+    res = await fetch("/v1/agent/runs/async", {
+      method: "POST", headers,
+      body: JSON.stringify({
+        tenant_id: "answers-engine", project_id: "public", user_id: "visitor", agent_id: "answers",
+        prompt, respond_as: "text",
+      }),
+    });
+  } catch (err) {
+    setStatus("could not reach the harness — is s17code running?", "bad");
+    $("ask").disabled = false;
+    return;
+  }
+  if (res.status === 503) {
+    setStatus("S17_CONTROL_TOKEN isn't configured on the server — every write path fails closed by design.", "bad");
+    $("ask").disabled = false; return;
+  }
+  if (res.status === 401) {
+    setStatus("that token was rejected — open ⚙ token and check it against your .env.", "bad");
+    $("ask").disabled = false; return;
+  }
+  if (!res.ok) {
+    setStatus("run failed to start (" + res.status + ")", "bad");
+    $("ask").disabled = false; return;
+  }
+  const body = await res.json();
+  runId = body.run_id;
+  $("foot").innerHTML = "run <code>" + runId + "</code> · " +
+    '<a href="/v1/runs/' + runId + '/snapshot" target="_blank">snapshot</a> · ' +
+    '<a href="/console" target="_blank">operator console</a>';
+  $("ask").disabled = false;
+  streamEvents();
+}
+
+$("snapBtn").onclick = async () => {
+  const out = $("snapOut");
+  if (out.style.display === "block") { out.style.display = "none"; $("snapBtn").textContent = "▸ view raw graph snapshot (GET /v1/runs/{id}/snapshot)"; return; }
+  const res = await fetch("/v1/runs/" + runId + "/snapshot");
+  const data = await res.json();
+  out.textContent = JSON.stringify(data, null, 2);
+  out.style.display = "block";
+  $("snapBtn").textContent = "▾ hide raw graph snapshot";
+};
+</script>
+</body>
+</html>

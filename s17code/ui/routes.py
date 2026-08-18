@@ -243,3 +243,23 @@ async def app_viewer():
     if not path.exists():
         raise HTTPException(500, "app viewer missing")
     return path.read_text()
+
+
+@router.get("/answers", response_class=HTMLResponse)
+@router.get("/answers/", response_class=HTMLResponse)
+async def answers_engine():
+    """A Perplexity-shaped answer engine: ask a question, watch the graph
+    search and read in real time, get prose with clickable sources.
+
+    Starts the run through ``POST /v1/agent/runs/async`` (returns immediately)
+    and renders ``GET /v1/runs/{id}/events`` as it arrives — the same SSE
+    stream ``/console`` reads, aimed at a search box instead of an operator.
+    Citations are pulled from the same node-result fields
+    (``hits[].url``, ``pages[].url``) the runtime's own answer worker cites
+    from, so the sources shown are exactly the evidence the answer was
+    grounded in, not a separate guess at what was used.
+    """
+    path = Path(__file__).parent / "client" / "answers.html"
+    if not path.exists():
+        raise HTTPException(500, "answers engine missing")
+    return path.read_text()

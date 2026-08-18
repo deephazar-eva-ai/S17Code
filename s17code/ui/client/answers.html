@@ -100,6 +100,23 @@
 
   .snapbtn{margin-top:16px;border:1px dashed var(--rule-strong);background:none;color:var(--ink-muted);font-family:var(--font-mono);font-size:11.5px;padding:8px 12px;border-radius:9px;cursor:pointer;width:100%;text-align:left}
   .snapbtn:hover{border-color:var(--accent);color:var(--accent)}
+
+  /* --- conversation history: prior turns, collapsed by default --- */
+  .history{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+  .histitem{background:var(--surface);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  .histq{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer}
+  .histq:hover{background:var(--surface-alt)}
+  .histq .chev{font-family:var(--font-mono);color:var(--ink-muted);font-size:11px;flex:none;transition:transform 150ms}
+  .histitem.open .histq .chev{transform:rotate(90deg)}
+  .histq .qtext{flex:1;font-weight:600;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .histq .qn{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-muted);flex:none}
+  .histbody{display:none;padding:0 14px 14px}
+  .histitem.open .histbody{display:block;padding-top:2px;border-top:1px solid var(--rule)}
+  .histitem.open .histbody{padding-top:12px}
+  .histbody .answer-text{font-size:14px}
+  .histsources{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+  .histsources a{font-size:11px;font-family:var(--font-mono);color:var(--accent-ink);text-decoration:none;background:var(--accent-soft);padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .histsources a:hover{text-decoration:underline}
   pre.snapshot{background:var(--ink);color:#D6E4FF;font-family:var(--font-mono);font-size:11px;padding:14px;border-radius:10px;overflow:auto;max-height:340px;margin-top:10px}
 
   footer{margin-top:18px;font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);text-align:center}
@@ -136,6 +153,7 @@
   </div>
 
   <div class="convobar" id="convoBar"><span id="convoCount"></span><span>·</span><a id="newConvo">start a new conversation</a></div>
+  <div class="history" id="historyList"></div>
   <div class="status" id="status"><span class="dot" id="statusDot"></span><span id="statusText">Ask a question to start a live run.</span></div>
 
   <div class="cols">
@@ -178,6 +196,40 @@ function updateConvoIndicator() {
   const bar = $("convoBar");
   bar.style.display = history.length ? "flex" : "none";
   $("convoCount").textContent = "remembering " + history.length + " previous question" + (history.length === 1 ? "" : "s");
+  renderHistory();
+}
+function renderHistory() {
+  // The full session's turns render here so the user can actually SEE what
+  // context is being kept, not just a count -- but only the most recent few
+  // are ever folded back into the next prompt (see ask()), so a long
+  // session's cost/latency doesn't grow with every question asked. What's
+  // shown and what's fed to the planner are deliberately not the same list.
+  const list = $("historyList");
+  list.innerHTML = "";
+  history.forEach((turn, i) => {
+    const item = document.createElement("div");
+    item.className = "histitem";
+    const q = document.createElement("div"); q.className = "histq";
+    const chev = document.createElement("span"); chev.className = "chev"; chev.textContent = "▸";
+    const qn = document.createElement("span"); qn.className = "qn"; qn.textContent = "Q" + (i + 1);
+    const qtext = document.createElement("span"); qtext.className = "qtext"; qtext.textContent = turn.question;
+    q.append(chev, qn, qtext);
+    q.onclick = () => item.classList.toggle("open");
+    const body = document.createElement("div"); body.className = "histbody";
+    const atext = document.createElement("div"); atext.className = "answer-text"; atext.append(md(turn.answer));
+    body.append(atext);
+    if (turn.sources && turn.sources.length) {
+      const srcWrap = document.createElement("div"); srcWrap.className = "histsources";
+      turn.sources.forEach(([url, title]) => {
+        const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        try { a.textContent = new URL(url).hostname; } catch (e) { a.textContent = title; }
+        srcWrap.append(a);
+      });
+      body.append(srcWrap);
+    }
+    item.append(q, body);
+    list.append(item);
+  });
 }
 function newConversation(e) {
   if (e) e.preventDefault();
@@ -381,8 +433,8 @@ function onAguiEvent(ev) {
     setStatus("run finished", finalAnswer ? "good" : "bad");
     renderAnswer();
     if (finalAnswer && currentQuestion) {
-      history.push({ question: currentQuestion, answer: finalAnswer.answer });
-      if (history.length > 4) history.shift(); // bound prompt growth -- oldest turn drops first
+      history.push({ question: currentQuestion, answer: finalAnswer.answer, sources: collectSources() });
+      if (history.length > 30) history.shift(); // a safety cap on session length, not on prompt cost
       updateConvoIndicator();
     }
     $("snapBtn").style.display = "block";
@@ -449,7 +501,11 @@ Research this thoroughly before answering:
 
 async function ask() {
   const question = $("q").value.trim();
-  const prompt = question ? researchBrief(question, history) : "";
+  // Only the last 4 turns are folded into the next prompt, bounding cost and
+  // latency as a session grows -- but `history` itself (shown in full in the
+  // history list) is not trimmed, so what the user can see and what the
+  // planner is actually told are deliberately different windows.
+  const prompt = question ? researchBrief(question, history.slice(-4)) : "";
   if (!prompt) return;
   currentQuestion = question;
   if (es) { es.close(); es = null; }

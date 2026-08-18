@@ -46,6 +46,9 @@
   .chip.warn{border-color:rgba(217,119,6,.4);color:var(--amber-ink)}
   .chip.warn:hover{border-color:var(--amber)}
 
+  .convobar{display:none;align-items:center;gap:8px;font-family:var(--font-mono);font-size:12px;color:var(--accent-ink);background:var(--accent-soft);border-radius:999px;padding:6px 13px;margin-bottom:10px;width:fit-content}
+  .convobar a{color:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+
   .status{font-family:var(--font-mono);font-size:12.5px;color:var(--ink-muted);min-height:20px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--rule-strong);flex:none}
   .dot.live{background:var(--accent);animation:beat 1.4s ease-in-out infinite}
@@ -132,6 +135,7 @@
     <span class="chip warn" data-q="Summarize the plot and cast of the 2031 film Xylophage Requiem directed by Nadia Vorrenkamp, citing at least two reviews.">⚠ try a query about something that doesn't exist</span>
   </div>
 
+  <div class="convobar" id="convoBar"><span id="convoCount"></span><span>·</span><a id="newConvo">start a new conversation</a></div>
   <div class="status" id="status"><span class="dot" id="statusDot"></span><span id="statusText">Ask a question to start a live run.</span></div>
 
   <div class="cols">
@@ -157,7 +161,7 @@ const TOKEN_KEY = "s17_control_token";
 $("tokenInput").value = localStorage.getItem(TOKEN_KEY) || "";
 $("gearBtn").onclick = () => $("settings").classList.toggle("on");
 $("tokenInput").addEventListener("input", e => localStorage.setItem(TOKEN_KEY, e.target.value.trim()));
-document.querySelectorAll(".chip").forEach(c => c.onclick = () => { $("q").value = c.dataset.q; ask(); });
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => { newConversation(); $("q").value = c.dataset.q; ask(); });
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
 $("ask").onclick = ask;
 
@@ -167,6 +171,20 @@ let results = {};       // node_id -> result payload, folded from STEP_FINISHED 
 let stepEls = {};       // node_id -> DOM row
 let lastSeq = 0;
 let plannerFailure = null; // set when a graph_patched event reports the planner itself failed
+let history = [];       // {question, answer} pairs from prior turns THIS session
+let currentQuestion = null; // the question in flight, paired with its answer once the run finishes
+
+function updateConvoIndicator() {
+  const bar = $("convoBar");
+  bar.style.display = history.length ? "flex" : "none";
+  $("convoCount").textContent = "remembering " + history.length + " previous question" + (history.length === 1 ? "" : "s");
+}
+function newConversation(e) {
+  if (e) e.preventDefault();
+  history = [];
+  updateConvoIndicator();
+}
+$("newConvo").onclick = newConversation;
 
 function setStatus(text, cls) {
   $("statusText").textContent = text;
@@ -359,8 +377,14 @@ function onAguiEvent(ev) {
     return;
   }
   if (ev.type === "RUN_FINISHED") {
-    setStatus("run finished", findAnswer() ? "good" : "bad");
+    const finalAnswer = findAnswer();
+    setStatus("run finished", finalAnswer ? "good" : "bad");
     renderAnswer();
+    if (finalAnswer && currentQuestion) {
+      history.push({ question: currentQuestion, answer: finalAnswer.answer });
+      if (history.length > 4) history.shift(); // bound prompt growth -- oldest turn drops first
+      updateConvoIndicator();
+    }
     $("snapBtn").style.display = "block";
     if (es) { es.close(); es = null; }
     return;
@@ -387,7 +411,7 @@ function streamEvents() {
   };
 }
 
-function researchBrief(question) {
+function researchBrief(question, priorTurns) {
   // The planner decides web_search-vs-researcher and how many search angles
   // to try FROM THE GOAL TEXT — nothing else steers it. Left as a bare
   // question, one generic web_search call (snippets only, never a fetched
@@ -398,7 +422,21 @@ function researchBrief(question) {
   // answer even though the refusal itself is working as designed. This is
   // a prompt-shaping fix scoped to this product, not a change to any
   // shared S17Code capability or its prompts.
-  return `${question}
+  //
+  // Every run is a brand-new, independent graph -- runtime.run() has no
+  // notion of "the same conversation." A follow-up like "which one is
+  // cheaper?" means nothing to a planner starting cold, so prior turns are
+  // carried explicitly, client-side, and folded into the SAME prompt field
+  // this function already builds -- not a second, hidden channel.
+  const askedBefore = (priorTurns && priorTurns.length)
+    ? "Conversation so far in this session, most recent last -- use it ONLY " +
+      "to resolve references in the new question below (\"it\", \"that one\", " +
+      "\"the cheaper option\", ...). Do not re-answer or re-research anything " +
+      "already settled here unless the new question actually asks you to:\n\n" +
+      priorTurns.map((t, i) => `Q${i + 1}: ${t.question}\nA${i + 1}: ${t.answer.slice(0, 700)}`).join("\n\n") +
+      "\n\nNew question: "
+    : "";
+  return `${askedBefore}${question}
 
 Research this thoroughly before answering:
 - If one search doesn't clearly answer it, run more than one query with different phrasing (provider/brand-style terms, review-site style terms, specific-location terms) rather than settling for the first attempt.
@@ -411,8 +449,9 @@ Research this thoroughly before answering:
 
 async function ask() {
   const question = $("q").value.trim();
-  const prompt = question ? researchBrief(question) : "";
+  const prompt = question ? researchBrief(question, history) : "";
   if (!prompt) return;
+  currentQuestion = question;
   if (es) { es.close(); es = null; }
   results = {}; stepEls = {}; lastSeq = 0; runId = null; plannerFailure = null;
   $("steps").innerHTML = '<div class="empty">waiting on the planner’s first frontier…</div>';
